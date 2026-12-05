@@ -24,19 +24,40 @@ function Field({ label, as = 'input', ...props }) {
   );
 }
 
+// Web3Forms access key. It's public by design (it can only deliver to my inbox), so it lives in the code.
+const WEB3FORMS_KEY = '09f61a04-bff8-42e2-aab6-b3a6fabcaa49';
+
 export default function Contact() {
   const [form, setForm] = useState({ name: '', email: '', message: '' });
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState('idle'); // idle | sending | sent | error
   const [copied, setCopied] = useState(false);
 
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const subject = encodeURIComponent(`Message from ${form.name}`);
-    const body = encodeURIComponent(`${form.message}\n\nReply to: ${form.email}`);
-    window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
-    setSent(true);
+    setStatus('sending');
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: `Portfolio message from ${form.name}`,
+          from_name: 'Portfolio contact form',
+          name: form.name,
+          email: form.email,
+          message: form.message,
+          botcheck: e.target.botcheck.checked,
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message);
+      setStatus('sent');
+      setForm({ name: '', email: '', message: '' });
+    } catch {
+      setStatus('error');
+    }
   };
 
   const copyEmail = async () => {
@@ -121,7 +142,7 @@ export default function Contact() {
 
         <div className="md:col-span-6 md:col-start-7">
           <AnimatePresence mode="wait">
-            {sent ? (
+            {status === 'sent' ? (
               <motion.div
                 key="sent"
                 className="flex h-full min-h-[22rem] flex-col items-start justify-center rounded-[1.25rem] bg-accent p-10 text-on-accent"
@@ -130,8 +151,8 @@ export default function Contact() {
                 transition={{ duration: 0.6, ease: EASE_OUT }}
               >
                 <span className="font-display text-5xl font-extrabold uppercase font-condensed">Thank you!</span>
-                <p className="mt-3 max-w-sm">Your email app should open with the message ready to send. I&apos;ll reply soon.</p>
-                <button onClick={() => setSent(false)} className="mt-8 font-mono text-[11px] uppercase tracking-widest underline">
+                <p className="mt-3 max-w-sm">Your message is on its way to my inbox. I&apos;ll get back to you soon.</p>
+                <button onClick={() => setStatus('idle')} className="mt-8 font-mono text-[11px] uppercase tracking-widest underline">
                   Write another
                 </button>
               </motion.div>
@@ -158,15 +179,31 @@ export default function Contact() {
                   onChange={update('message')}
                   placeholder="Hi Alyaa, I'd love to…"
                 />
-                <Magnetic strength={0.3}>
-                  <button
-                    type="submit"
-                    className="group relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-fg text-bg md:h-36 md:w-36"
-                  >
-                    <span className="absolute inset-0 origin-bottom scale-y-0 rounded-full bg-accent transition-transform duration-500 ease-in-out-quart group-hover:scale-y-100" />
-                    <span className="relative font-semibold transition-colors duration-500 group-hover:text-on-accent">Send it ↗</span>
-                  </button>
-                </Magnetic>
+                {/* Honeypot: hidden from people, bots tick it and get filtered out */}
+                <input type="checkbox" name="botcheck" tabIndex={-1} aria-hidden className="hidden" />
+                <div className="flex flex-wrap items-center gap-6">
+                  <Magnetic strength={0.3}>
+                    <button
+                      type="submit"
+                      disabled={status === 'sending'}
+                      className="group relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-fg text-bg disabled:opacity-70 md:h-36 md:w-36"
+                    >
+                      <span className="absolute inset-0 origin-bottom scale-y-0 rounded-full bg-accent transition-transform duration-500 ease-in-out-quart group-hover:scale-y-100" />
+                      <span className="relative font-semibold transition-colors duration-500 group-hover:text-on-accent">
+                        {status === 'sending' ? 'Sending…' : 'Send it ↗'}
+                      </span>
+                    </button>
+                  </Magnetic>
+                  {status === 'error' && (
+                    <p role="alert" className="max-w-xs text-sm text-red-600 dark:text-red-400">
+                      Something went wrong sending your message. Please try again, or email me directly at{' '}
+                      <a href={`mailto:${profile.email}`} className="underline">
+                        {profile.email}
+                      </a>
+                      .
+                    </p>
+                  )}
+                </div>
               </motion.form>
             )}
           </AnimatePresence>

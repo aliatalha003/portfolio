@@ -64,11 +64,11 @@ function Row({ baseVelocity, className }) {
 export default function Marquee() {
   return (
     <section aria-label="Skills" className="relative h-64 overflow-hidden md:h-96">
-      {/* Two bands crossing in an X */}
-      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 rotate-3 scale-110">
+      {/* Two bands crossing in an X; on phones they're pulled apart so neither hides the other */}
+      <div className="absolute inset-x-0 top-[32%] -translate-y-1/2 rotate-3 scale-110 md:top-1/2">
         <Row baseVelocity={3} className="bg-fg text-bg" />
       </div>
-      <div className="absolute inset-x-0 top-1/2 z-10 -translate-y-1/2 -rotate-3 scale-110">
+      <div className="absolute inset-x-0 top-[68%] z-10 -translate-y-1/2 -rotate-3 scale-110 md:top-1/2">
         <Row baseVelocity={-3} className="bg-accent text-on-accent" />
       </div>
     </section>
