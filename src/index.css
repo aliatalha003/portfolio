@@ -3,29 +3,50 @@
 @tailwind utilities;
 
 @layer base {
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+  /* Deep Green palette */
+  :root {
+    --bg: 233 236 229;      /* #E9ECE5 sage paper */
+    --fg: 15 20 17;         /* #0F1411 green-black */
+    --accent: 31 138 91;    /* #1F8A5B emerald */
+    --on-accent: 255 255 255;
+    color-scheme: light;
+  }
+
+  .dark {
+    --bg: 12 16 13;         /* #0C100D */
+    --fg: 233 236 229;
+    color-scheme: dark;
   }
 
   html {
-    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    font-family: 'DM Sans', sans-serif;
-    @apply bg-obsidian-900 text-white overflow-x-hidden;
+    @apply bg-bg text-fg font-body;
   }
 
-  .light body {
-    @apply bg-white text-obsidian-900;
+  ::selection {
+    background: rgb(var(--accent));
+    color: rgb(var(--on-accent));
+  }
+
+  /* Native cursor is replaced by the custom one on fine pointers */
+  html.has-cursor,
+  html.has-cursor a,
+  html.has-cursor button {
+    cursor: none;
   }
 }
 
 @layer utilities {
-  .text-stroke {
-    -webkit-text-stroke: 1px currentColor;
+  .font-condensed {
+    font-stretch: 75%;
+  }
+
+  .text-outline-ink {
+    -webkit-text-stroke: 1.5px #0f1411;
     color: transparent;
   }
 
@@ -36,7 +57,7 @@
     width: 200%;
     height: 200%;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
-    opacity: 0.04;
+    opacity: 0.05;
     pointer-events: none;
     z-index: 9999;
     animation: grain 8s steps(10) infinite;
@@ -54,12 +75,21 @@
     80% { transform: translate(3%, -1%); }
     90% { transform: translate(-1%, 3%); }
   }
+}
 
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
+/* Lenis smooth scroll */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* Theme switch: circular reveal via the View Transitions API */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain-overlay::before { animation: none; }
+  .animate-spin-slow { animation: none; }
 }

@@ -8,50 +8,25 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Playfair Display', 'Georgia', 'serif'],
-        body: ['DM Sans', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
-      },
+        display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+        body: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],      },
       colors: {
-        amber: {
-          400: '#FBBF24',
-          500: '#F59E0B',
-        },
-        obsidian: {
-          900: '#080808',
-          800: '#111111',
-          700: '#1A1A1A',
-          600: '#242424',
-          500: '#2E2E2E',
-        }
+        bg: 'rgb(var(--bg) / <alpha-value>)',
+        fg: 'rgb(var(--fg) / <alpha-value>)',
+        accent: 'rgb(var(--accent) / <alpha-value>)',
+        'on-accent': 'rgb(var(--on-accent) / <alpha-value>)',
+        ink: '#0F1411',
+        paper: '#E9ECE5',
+      },
+      transitionTimingFunction: {
+        'out-expo': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'in-out-quart': 'cubic-bezier(0.76, 0, 0.24, 1)',
       },
       animation: {
-        'cursor-blink': 'blink 1s step-end infinite',
-        'float': 'float 6s ease-in-out infinite',
-        'grain': 'grain 8s steps(10) infinite',
+        'spin-slow': 'spin 14s linear infinite',
       },
-      keyframes: {
-        blink: {
-          '0%, 100%': { opacity: 1 },
-          '50%': { opacity: 0 },
-        },
-        float: {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-20px)' },
-        },
-        grain: {
-          '0%, 100%': { transform: 'translate(0, 0)' },
-          '10%': { transform: 'translate(-2%, -3%)' },
-          '20%': { transform: 'translate(3%, 1%)' },
-          '30%': { transform: 'translate(-1%, 4%)' },
-          '40%': { transform: 'translate(2%, -2%)' },
-          '50%': { transform: 'translate(-3%, 3%)' },
-          '60%': { transform: 'translate(1%, -4%)' },
-          '70%': { transform: 'translate(-2%, 2%)' },
-          '80%': { transform: 'translate(3%, -1%)' },
-          '90%': { transform: 'translate(-1%, 3%)' },
-        }
-      }
     },
   },
   plugins: [],

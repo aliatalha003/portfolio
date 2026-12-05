@@ -1,66 +1,81 @@
 import { motion } from 'framer-motion';
-import { ArrowUpRight } from 'lucide-react';
+import { EASE_OUT } from '../lib/motion';
 
-export default function ProjectCard({ project, index }) {
-  const { title, category, year, description, tags, color, link } = project;
+export default function ProjectCard({ project, index, horizontal }) {
+  const { title, cover, category, year, description, tags, color, link } = project;
+  const number = String(index + 1).padStart(2, '0');
+  const Tag = link ? 'a' : 'article';
+  const linkProps = link ? { href: link, target: '_blank', rel: 'noreferrer' } : {};
 
   return (
-    <motion.a
-      href={link}
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.6, delay: index * 0.1, ease: [0.22, 1, 0.36, 1] }}
-      whileHover="hover"
-      className="group block relative dark:bg-obsidian-800/60 bg-gray-50 border dark:border-white/5 border-black/5 rounded-2xl p-8 overflow-hidden cursor-pointer"
+    <Tag
+      {...linkProps}
+      data-cursor={link ? 'View ↗' : 'Private'}
+      className={`group flex flex-col ${horizontal ? 'h-[72vh] w-[min(62vw,58rem)] shrink-0' : 'w-full'}`}
     >
-      {/* Hover gradient overlay */}
+      {/* Typographic cover */}
       <motion.div
-        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none rounded-2xl"
-        style={{ background: `radial-gradient(ellipse at top left, ${color}10 0%, transparent 60%)` }}
-      />
+        className={`relative overflow-hidden rounded-[1.25rem] text-ink ${horizontal ? 'min-h-0 flex-1' : 'aspect-[4/3]'}`}
+        style={{ backgroundColor: color }}
+        initial={horizontal ? false : { clipPath: 'inset(100% 0% 0% 0% round 1.25rem)' }}
+        whileInView={horizontal ? undefined : { clipPath: 'inset(0% 0% 0% 0% round 1.25rem)' }}
+        viewport={{ once: true, margin: '-10% 0px' }}
+        transition={{ duration: 1.1, ease: EASE_OUT }}
+      >
+        <div
+          className="absolute inset-0 opacity-[0.16] transition-transform duration-[1.2s] ease-out-expo group-hover:scale-110"
+          style={{ backgroundImage: 'radial-gradient(#0F1411 1.2px, transparent 1.2px)', backgroundSize: '18px 18px' }}
+        />
 
-      {/* Top row */}
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <span className="font-mono text-xs dark:text-white/30 text-obsidian-400 tracking-wider">{category}</span>
-          <div className="w-8 h-1 rounded-full mt-2" style={{ backgroundColor: color }} />
+        <div className="absolute inset-x-5 top-5 flex justify-between font-mono text-[10px] uppercase tracking-[0.18em] md:text-[11px]">
+          <span>{category}</span>
+          <span>{year}</span>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-xs dark:text-white/25 text-obsidian-400">{year}</span>
-          <motion.div
-            className="w-8 h-8 rounded-full flex items-center justify-center border dark:border-white/10 border-black/10 dark:text-white/40 text-obsidian-400"
-            variants={{
-              hover: { scale: 1.15, borderColor: color, color: color }
-            }}
-            transition={{ duration: 0.2 }}
-          >
-            <ArrowUpRight size={14} />
-          </motion.div>
-        </div>
-      </div>
 
-      {/* Title */}
-      <h3 className="font-display font-bold text-2xl md:text-3xl dark:text-white text-obsidian-900 mb-4 group-hover:translate-x-1 transition-transform duration-300">
-        {title}
-      </h3>
-
-      {/* Description */}
-      <p className="font-body text-sm dark:text-white/45 text-obsidian-500 leading-relaxed mb-6">
-        {description}
-      </p>
-
-      {/* Tags */}
-      <div className="flex flex-wrap gap-2">
-        {tags.map(tag => (
-          <span
-            key={tag}
-            className="px-3 py-1 text-xs font-mono dark:bg-white/5 bg-black/5 dark:text-white/40 text-obsidian-400 rounded-full border dark:border-white/5 border-black/5"
-          >
-            {tag}
+        <div className="absolute inset-0 flex items-center justify-center px-6">
+          <span className="whitespace-nowrap font-display text-[clamp(3rem,9vw,8.5rem)] font-extrabold uppercase leading-[0.8] tracking-[-0.02em] font-condensed transition-transform duration-700 ease-out-expo group-hover:-rotate-3 group-hover:scale-[1.08]">
+            {cover}
           </span>
-        ))}
+        </div>
+
+        <span className="absolute bottom-5 left-5 font-display text-5xl font-extrabold leading-none text-outline-ink md:text-6xl">
+          {number}
+        </span>
+
+        <span className="absolute bottom-5 right-5 flex h-11 w-11 items-center justify-center rounded-full bg-ink text-lg text-white transition-transform duration-500 ease-out-expo group-hover:rotate-45 md:h-14 md:w-14">
+          {link ? '↗' : '✳'}
+        </span>
+      </motion.div>
+
+      {/* Meta */}
+      <div className="mt-5 flex items-start justify-between gap-6">
+        <div className="min-w-0">
+          <h3 className={`font-display text-2xl font-semibold tracking-tight md:text-3xl ${horizontal ? 'truncate' : ''}`}>
+            <span className="bg-gradient-to-r from-current to-current bg-[length:0%_2px] bg-left-bottom bg-no-repeat transition-[background-size] duration-500 ease-out-expo group-hover:bg-[length:100%_2px]">
+              {title}
+            </span>
+          </h3>
+          <p className={`mt-2 max-w-xl text-sm leading-relaxed text-fg/65 md:text-base ${horizontal ? 'line-clamp-2' : ''}`}>
+            {description}
+          </p>
+        </div>
+        <ul className="hidden max-w-[40%] shrink-0 flex-wrap justify-end gap-1.5 lg:flex">
+          {tags.map((tag) => (
+            <li key={tag} className="rounded-full border border-fg/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-fg/70">
+              {tag}
+            </li>
+          ))}
+        </ul>
       </div>
-    </motion.a>
+      {!horizontal && (
+        <ul className="mt-4 flex flex-wrap gap-1.5 lg:hidden">
+          {tags.map((tag) => (
+            <li key={tag} className="rounded-full border border-fg/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-fg/70">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Tag>
   );
 }

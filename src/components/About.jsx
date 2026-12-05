@@ -1,169 +1,153 @@
-import { motion } from 'framer-motion';
-import { useScrollAnimation } from '../hooks/useScrollAnimation';
-import { skills } from '../data/portfolio';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useScroll, useTransform, useInView, animate } from 'framer-motion';
+import { toolkit, projects, profile } from '../data/portfolio';
+import { EASE_OUT } from '../lib/motion';
+import SectionLabel from './ui/SectionLabel';
+import RollText from './ui/RollText';
 
-function SkillBar({ name, level, index }) {
-  const { ref, isInView } = useScrollAnimation();
+// Words wrapped in *asterisks* render in italic serif
+const STATEMENT =
+  "I'm Alyaa — a frontend developer & UI/UX designer who turns *Figma* ideas into *accessible,* responsive websites. For two years at Datacell Solutions I've crafted interfaces for government entities and brands, built with React, Next.js & Tailwind. I also have strong hands-on experience using AI tools like *Claude* and *Figma* *Make* to build websites and designs.";
 
+function Word({ children, progress, range, serif }) {
+  const opacity = useTransform(progress, range, [0.12, 1]);
   return (
-    <div ref={ref} className="group">
-      <div className="flex justify-between mb-2">
-        <span className="font-mono text-sm dark:text-white/70 text-obsidian-600">{name}</span>
-        <motion.span
-          className="font-mono text-xs dark:text-white/30 text-obsidian-400"
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : {}}
-          transition={{ delay: index * 0.1 + 0.5 }}
-        >
-          {level}%
-        </motion.span>
-      </div>
-      <div className="h-px dark:bg-white/5 bg-black/5 rounded-full overflow-hidden">
-        <motion.div
-          className="h-full bg-amber-400 rounded-full"
-          initial={{ width: 0 }}
-          animate={isInView ? { width: `${level}%` } : {}}
-          transition={{ duration: 1.2, delay: index * 0.1, ease: [0.22, 1, 0.36, 1] }}
-        />
-      </div>
-    </div>
+    <motion.span
+      style={{ opacity }}
+      className={`mr-[0.22em] inline-block ${serif ? 'font-serif font-normal italic' : ''}`}
+    >
+      {children}
+    </motion.span>
   );
 }
 
-export default function About() {
-  const { ref: sectionRef, isInView } = useScrollAnimation();
+function ScrollRevealText({ text }) {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.85', 'end 0.45'] });
+  const words = text.split(' ');
 
   return (
-    <section id="about" className="py-32 relative overflow-hidden">
-      {/* Section number */}
-      <motion.span
-        className="absolute left-0 top-1/2 -translate-y-1/2 font-display font-black text-[15vw] dark:text-white/[0.02] text-black/[0.03] leading-none select-none pointer-events-none hidden lg:block"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-      >
-        02
-      </motion.span>
+    <p
+      ref={ref}
+      aria-label={text.replaceAll('*', '')}
+      className="font-display text-[clamp(1.9rem,4.6vw,4.4rem)] font-medium leading-[1.05] tracking-[-0.02em]"
+    >
+      {words.map((word, i) => {
+        const serif = word.startsWith('*');
+        const start = i / words.length;
+        return (
+          <Word key={i} progress={scrollYProgress} range={[start, start + 1 / words.length]} serif={serif}>
+            {word.replaceAll('*', '')}
+          </Word>
+        );
+      })}
+    </p>
+  );
+}
 
-      <div className="max-w-7xl mx-auto px-6">
-        {/* Section header */}
-        <motion.div
-          ref={sectionRef}
-          className="flex items-center gap-4 mb-20"
-          initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6 }}
-        >
-          <span className="font-mono text-xs text-amber-400 tracking-widest">02 /</span>
-          <h2 className="font-display font-bold text-4xl md:text-5xl dark:text-white text-obsidian-900">About</h2>
-          <div className="flex-1 h-px dark:bg-white/10 bg-black/10 ml-4" />
-        </motion.div>
+function CountUp({ to, decimals = 0, suffix = '' }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: '-15% 0px' });
+  const [value, setValue] = useState(0);
 
-        <div className="grid lg:grid-cols-2 gap-16 lg:gap-24">
-          {/* Left: Bio */}
-          <div>
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {/* Avatar placeholder */}
-              <div className="relative mb-10 inline-block">
-                <div className="w-48 h-48 rounded-2xl dark:bg-obsidian-700 bg-gray-100 overflow-hidden relative">
-                  <div className="absolute inset-0 flex items-center justify-center font-display font-black text-5xl dark:text-white/10 text-black/10">
-                    AT
-                  </div>
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      background: 'linear-gradient(135deg, rgba(245,158,11,0.15) 0%, transparent 60%)'
-                    }}
-                  />
+  useEffect(() => {
+    if (!inView) return;
+    const controls = animate(0, to, { duration: 2, ease: EASE_OUT, onUpdate: setValue });
+    return () => controls.stop();
+  }, [inView, to]);
+
+  return (
+    <span ref={ref}>
+      {value.toFixed(decimals)}
+      {suffix}
+    </span>
+  );
+}
+
+const stats = [
+  { to: 2, suffix: '+', label: 'Years at Datacell' },
+  { to: projects.length, label: 'Featured projects' },
+  { to: 3.717, decimals: 3, label: 'GPA — Ain Shams Univ.' },
+];
+
+export default function About() {
+  return (
+    <section id="about" className="px-4 py-24 md:px-8 md:py-36">
+      <SectionLabel index="01">About</SectionLabel>
+
+      <div className="mt-12 max-w-[85rem] md:mt-20">
+        <ScrollRevealText text={STATEMENT} />
+      </div>
+
+      <div className="mt-20 grid gap-16 md:mt-32 md:grid-cols-12 md:gap-8">
+        <div className="md:col-span-4">
+          <div className="grid grid-cols-3 gap-4 md:grid-cols-1 md:gap-10">
+            {stats.map((s) => (
+              <motion.div
+                key={s.label}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.9, ease: EASE_OUT }}
+                className="border-t border-fg/15 pt-4"
+              >
+                <div className="font-display text-4xl font-extrabold tracking-tight font-condensed md:text-7xl">
+                  <CountUp {...s} />
                 </div>
-
-                <div className="absolute -bottom-3 -right-3 px-3 py-2 rounded-xl bg-amber-400">
-                  <span className="font-mono text-obsidian-900 font-bold text-xs">
-                    2+ yr
-                  </span>
+                <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.15em] text-fg/60 md:text-[11px]">
+                  {s.label}
                 </div>
-              </div>
-
-              <h3 className="font-display font-bold text-2xl dark:text-white text-obsidian-900 mb-5">
-                Frontend Developer & UI/UX Designer
-                <br />
-                <span className="italic dark:text-white/50 text-obsidian-400">
-                  crafting modern and intuitive web experiences.
-                </span>
-              </h3>
-
-              <div className="space-y-4 font-body dark:text-white/50 text-obsidian-500 text-base leading-relaxed">
-                <p>
-                  I'm a Frontend Developer and UI/UX Designer with experience building responsive and user-focused web applications. Currently working at Datacell Solutions in Dubai, I develop modern interfaces using React, Next.js, and Tailwind CSS.
-                </p>
-
-                <p>
-                  I have a strong foundation in both design and development, allowing me to transform ideas into clean, functional, and visually engaging digital products.
-                </p>
-
-                <p>
-                  I enjoy working on real-world projects, improving user experience, and continuously learning new technologies to grow as a developer.
-                </p>
-              </div>
-
-              {/* Quick facts */}
-              <div className="grid grid-cols-3 gap-6 mt-10">
-                {[
-                  { value: '7+', label: 'Projects' },
-                  { value: '2yr+', label: 'Experience' },
-                  { value: 'React', label: 'Main Stack' },
-                ].map(({ value, label }) => (
-                  <div key={label} className="border-l-2 border-amber-400 pl-4">
-                    <div className="font-display font-black text-2xl dark:text-white text-obsidian-900">{value}</div>
-                    <div className="font-mono text-xs dark:text-white/40 text-obsidian-400 mt-0.5">{label}</div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
+              </motion.div>
+            ))}
           </div>
 
-          {/* Right: Skills */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+          <a
+            href={profile.cv}
+            target="_blank"
+            rel="noreferrer"
+            className="group mt-12 inline-flex items-center gap-3 rounded-full border border-fg/20 px-6 py-3 text-sm font-medium transition-colors hover:border-fg hover:bg-fg hover:text-bg"
           >
-            <h3 className="font-mono text-xs text-amber-400 tracking-widest mb-8 uppercase">Core Skills</h3>
-            <div className="space-y-7">
-              {skills.map((skill, i) => (
-                <SkillBar key={skill.name} {...skill} index={i} />
-              ))}
-            </div>
+            <RollText>Download CV</RollText>
+            <span className="transition-transform duration-500 group-hover:translate-y-0.5">↓</span>
+          </a>
+        </div>
 
-            {/* Tech cloud */}
-            <div className="mt-12">
-              <h3 className="font-mono text-xs dark:text-white/30 text-obsidian-400 tracking-widest mb-5 uppercase">Also proficient in</h3>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  'HTML',
-                  'CSS',
-                  'JavaScript',
-                  'React',
-                  'Tailwind CSS',
-                  'Bootstrap',
-                  'Figma'
-                ].map(tech => (
-                  <span
-                    key={tech}
-                    className="px-3 py-1 text-xs font-mono dark:bg-white/5 bg-black/5 dark:text-white/50 text-obsidian-500 rounded-full border dark:border-white/5 border-black/5"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </motion.div>
+        <div className="md:col-span-7 md:col-start-6">
+          <h3 className="mb-6 font-mono text-[11px] uppercase tracking-[0.2em] text-fg/60">Toolkit</h3>
+          <ul>
+            {toolkit.map((row, i) => (
+              <motion.li
+                key={row.group}
+                className="group relative grid gap-3 py-6 md:grid-cols-[11rem_1fr] md:gap-8"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-10% 0px' }}
+                transition={{ duration: 0.8, ease: EASE_OUT, delay: i * 0.08 }}
+              >
+                <motion.span
+                  className="absolute inset-x-0 top-0 h-px origin-left bg-fg/20"
+                  initial={{ scaleX: 0 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 1.2, ease: EASE_OUT, delay: i * 0.08 }}
+                />
+                <span className="flex items-baseline gap-3">
+                  <span className="font-mono text-[10px] text-fg/50">0{i + 1}</span>
+                  <span className="font-serif text-2xl italic">{row.group}</span>
+                </span>
+                <span className="flex flex-wrap gap-2">
+                  {row.items.map((item) => (
+                    <span
+                      key={item}
+                      className="rounded-full border border-fg/15 px-3.5 py-1.5 text-sm transition-colors duration-300 hover:border-transparent hover:bg-accent hover:text-on-accent"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </span>
+              </motion.li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

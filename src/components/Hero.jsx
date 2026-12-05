@@ -1,220 +1,165 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowDown, Github, Twitter, Linkedin } from 'lucide-react';
+import { useRef } from 'react';
+import { motion, useScroll, useTransform, useMotionValue, useSpring } from 'framer-motion';
+import { ArrowDown } from 'lucide-react';
+import { EASE_OUT } from '../lib/motion';
+import SplitChars from './ui/SplitChars';
+import Magnetic from './ui/Magnetic';
 
-const ROLES = [
-  'Frontend Developer',
-  'UI/UX Designer',
-  'React Developer',
-  'Figma UI Designer'
-];
-function TypewriterText({ texts }) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [displayed, setDisplayed] = useState('');
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  useEffect(() => {
-    const current = texts[currentIndex];
-    let delay = 80; // default typing speed
-
-    if (!isDeleting) {
-      // Typing phase
-      if (displayed.length < current.length) {
-        delay = 80;
-      } else {
-        // Text fully typed, pause before deleting
-        delay = 2000;
-        setIsDeleting(true);
-        const timer = setTimeout(() => {}, delay);
-        return () => clearTimeout(timer);
-      }
-    } else {
-      // Deleting phase
-      if (displayed.length > 0) {
-        delay = 40;
-      } else {
-        // Text fully deleted, move to next role
-        delay = 200;
-        setCurrentIndex((i) => (i + 1) % texts.length);
-        setIsDeleting(false);
-        const timer = setTimeout(() => {}, delay);
-        return () => clearTimeout(timer);
-      }
-    }
-
-    const timer = setTimeout(() => {
-      if (!isDeleting) {
-        setDisplayed(current.slice(0, displayed.length + 1));
-      } else {
-        setDisplayed(current.slice(0, displayed.length - 1));
-      }
-    }, delay);
-
-    return () => clearTimeout(timer);
-  }, [displayed, isDeleting, currentIndex, texts]);
-
+function SpinningBadge() {
   return (
-    <span>
-      {displayed}
-      <span className="inline-block w-0.5 h-[0.9em] bg-amber-400 ml-1 animate-cursor-blink align-middle" />
+    <span className="relative mx-[0.06em] inline-flex h-[0.82em] w-[0.82em] shrink-0 items-center justify-center self-center rounded-full bg-accent text-on-accent">
+      <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full animate-spin-slow">
+        <defs>
+          <path id="badge-circle" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0" />
+        </defs>
+        <text className="font-mono" fontSize="10.5" fontWeight="500" letterSpacing="1" fill="currentColor">
+          <textPath href="#badge-circle" textLength="230">
+            OPEN TO WORK • BASED IN UAE •
+          </textPath>
+        </text>
+      </svg>
+      <span className="font-serif text-[0.32em] italic leading-none">✳</span>
     </span>
   );
 }
 
-const containerVariants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.1 } }
-};
+export default function Hero({ ready }) {
+  const ref = useRef(null);
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
-};
+  // Lines drift apart as the hero scrolls away
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
+  const scrollX1 = useTransform(scrollYProgress, [0, 1], ['0%', '-22%']);
+  const scrollX2 = useTransform(scrollYProgress, [0, 1], ['0%', '16%']);
+  const scrollX3 = useTransform(scrollYProgress, [0, 1], ['0%', '-12%']);
+  const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
 
-export default function Hero() {
+  // ...and lean subtly against the pointer
+  const mouse = useMotionValue(0);
+  const smooth = useSpring(mouse, { stiffness: 70, damping: 20 });
+  const mouseX1 = useTransform(smooth, (v) => v * -28);
+  const mouseX2 = useTransform(smooth, (v) => v * 36);
+  const mouseX3 = useTransform(smooth, (v) => v * -18);
+
+  const onMouseMove = (e) => mouse.set(e.clientX / window.innerWidth - 0.5);
+
+  const line = 'flex items-center whitespace-nowrap';
+  const reveal = (delay) => ({
+    initial: { opacity: 0, y: 24 },
+    animate: ready ? { opacity: 1, y: 0 } : {},
+    transition: { duration: 1, ease: EASE_OUT, delay },
+  });
+
   return (
-    <section id="hero" className="relative min-h-screen flex flex-col justify-center overflow-hidden">
-      {/* Ambient background */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <motion.div
-          className="absolute -top-40 -right-40 w-[600px] h-[600px] rounded-full opacity-[0.07]"
-          style={{ background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)' }}
-          animate={{ scale: [1, 1.1, 1], opacity: [0.07, 0.1, 0.07] }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className="absolute -bottom-60 -left-40 w-[500px] h-[500px] rounded-full opacity-[0.05]"
-          style={{ background: 'radial-gradient(circle, #60A5FA 0%, transparent 70%)' }}
-          animate={{ scale: [1, 1.15, 1], opacity: [0.05, 0.08, 0.05] }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
-        />
-        {/* Grid lines */}
-        <div
-          className="absolute inset-0 opacity-[0.025]"
-          style={{
-            backgroundImage: `linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)`,
-            backgroundSize: '80px 80px'
-          }}
-        />
-      </div>
+    <section
+      id="top"
+      ref={ref}
+      onMouseMove={onMouseMove}
+      className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden px-4 pb-8 pt-24 md:px-8"
+    >
+      <motion.div
+        className="flex justify-between font-mono text-[11px] uppercase tracking-[0.2em] text-fg/60"
+        {...reveal(0.1)}
+      >
+        <span>Portfolio — ©{new Date().getFullYear()}</span>
+        <span className="hidden md:block">Design · Code · Figma</span>
+        <span className="flex items-center gap-2">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-accent ring-1 ring-fg/30" />
+          </span>
+          Available for work
+        </span>
+      </motion.div>
 
-      <div className="relative max-w-7xl mx-auto px-6 pt-32 pb-16">
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="max-w-5xl"
-        >
-          {/* Badge */}
-          <motion.div variants={itemVariants} className="flex items-center gap-2 mb-8">
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full dark:bg-white/5 bg-black/5 border dark:border-white/10 border-black/10 text-sm font-mono dark:text-white/50 text-obsidian-500">
-              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-              Open to opportunities
-            </span>
-          </motion.div>
+      <h1 className="my-10 select-none font-display text-[22vw] font-extrabold uppercase leading-[0.86] tracking-[-0.02em] font-condensed md:text-[clamp(3.4rem,14.5vw,16rem)]">
+        <span className="sr-only">Alyaa Talha — Frontend developer and UI/UX designer</span>
 
-          {/* Headline */}
-          <motion.h1
-            variants={itemVariants}
-            className="font-display font-black text-[clamp(3rem,8vw,7rem)] leading-[0.95] tracking-tight dark:text-white text-obsidian-900 mb-6"
-          >
-            Alyaa
-            <br />
-            <span className="italic dark:text-white text-obsidian-900">Talha</span>
-          </motion.h1>
-
-          {/* Typewriter role */}
-          <motion.div
-            variants={itemVariants}
-            className="font-display text-[clamp(1.25rem,3vw,2rem)] font-medium dark:text-white/40 text-obsidian-400 mb-8 italic"
-          >
-            <TypewriterText texts={ROLES} />
-          </motion.div>
-
-          {/* Description */}
-          <motion.p
-            variants={itemVariants}
-            className="font-body text-lg dark:text-white/50 text-obsidian-500 max-w-xl leading-relaxed mb-12"
-          >
-            I design and develop modern, responsive web applications using React, and Tailwind CSS — combining clean code with intuitive UI/UX to deliver seamless user experiences.
-          </motion.p>
-
-          {/* CTAs */}
-          <motion.div variants={itemVariants} className="flex flex-wrap items-center gap-4 mb-16">
-            <motion.a
-              href="#projects"
-              onClick={e => { e.preventDefault(); document.querySelector('#projects').scrollIntoView({ behavior: 'smooth' }); }}
-              className="group flex items-center gap-2 px-7 py-3.5 bg-amber-400 text-obsidian-900 font-medium rounded-full text-sm hover:bg-amber-300 transition-colors"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
+        <motion.span className="block" style={{ x: scrollX1 }}>
+          <motion.span className={line} style={{ x: mouseX1 }}>
+            <SplitChars text="Frontend" play={ready} delay={0.15} />
+            <motion.span
+              aria-hidden
+              className="ml-auto hidden max-w-[12rem] self-end whitespace-normal pb-[1.5vw] font-mono text-[11px] font-normal normal-case leading-relaxed tracking-normal text-fg/60 lg:block"
+              {...reveal(1)}
             >
-              View Projects
-              <motion.span
-                className="inline-block"
-                animate={{ x: [0, 3, 0] }}
-                transition={{ duration: 1.5, repeat: Infinity }}
-              >
-                →
-              </motion.span>
-            </motion.a>
-
-            <motion.a
-              href="#about"
-              onClick={e => { e.preventDefault(); document.querySelector('#about').scrollIntoView({ behavior: 'smooth' }); }}
-              className="px-7 py-3.5 border dark:border-white/15 border-black/15 dark:text-white/70 text-obsidian-700 rounded-full text-sm hover:dark:border-white/40 hover:border-black/40 transition-colors font-medium"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-            >
-              About me
-            </motion.a>
-          </motion.div>
-
-          {/* Social links */}
-          <motion.div variants={itemVariants} className="flex items-center gap-6">
-            {[
-              { icon: Github, href: 'https://github.com/aliatalha003', label: 'GitHub' },
-              { icon: Linkedin, href: 'https://www.linkedin.com/in/alia-talha-580059225/', label: 'LinkedIn' },
-            ].map(({ icon: Icon, href, label }) => (
-              <motion.a
-                key={label}
-                href={href}
-                aria-label={label}
-                className="dark:text-white/30 text-obsidian-400 dark:hover:text-white hover:text-obsidian-900 transition-colors"
-                whileHover={{ y: -2, scale: 1.1 }}
-              >
-                <Icon size={18} />
-              </motion.a>
-            ))}
-            <span className="dark:text-white/15 text-black/15 text-xs font-mono ml-2">/ aliatalha003</span>
-          </motion.div>
-        </motion.div>
-
-        {/* Scroll indicator */}
-        <motion.div
-          className="absolute bottom-8 right-6 md:right-12 flex flex-col items-center gap-2 dark:text-white/25 text-obsidian-400"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.5 }}
-        >
-          <span className="font-mono text-xs tracking-widest rotate-90 origin-center mb-4">SCROLL</span>
-          <motion.div
-            animate={{ y: [0, 6, 0] }}
-            transition={{ duration: 2, repeat: Infinity }}
-          >
-            <ArrowDown size={14} />
-          </motion.div>
-        </motion.div>
-
-        {/* Large decorative number */}
-        <motion.span
-          className="absolute right-6 top-1/2 -translate-y-1/2 font-display font-black text-[20vw] dark:text-white/[0.02] text-black/[0.03] leading-none select-none pointer-events-none hidden lg:block"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.8 }}
-        >
-          01
+              (01) — Designed in Figma, shipped in React &amp; Next.js.
+            </motion.span>
+          </motion.span>
         </motion.span>
-      </div>
+
+        <motion.span className="block" style={{ x: scrollX2 }}>
+          <motion.span className={`${line} justify-end`} style={{ x: mouseX2 }}>
+            <SplitChars
+              text="developer &"
+              play={ready}
+              delay={0.35}
+              className="font-serif font-normal normal-case italic tracking-[-0.03em]"
+            />
+          </motion.span>
+        </motion.span>
+
+        <motion.span className="block" style={{ x: scrollX3 }}>
+          <motion.span className={line} style={{ x: mouseX3 }}>
+            <motion.span
+              aria-hidden
+              className="inline-flex"
+              initial={{ scale: 0, rotate: -120 }}
+              animate={ready ? { scale: 1, rotate: 0 } : {}}
+              transition={{ type: 'spring', stiffness: 120, damping: 14, delay: 0.9 }}
+            >
+              <SpinningBadge />
+            </motion.span>
+            <SplitChars text="Designer" play={ready} delay={0.55} />
+            <motion.sup
+              aria-hidden
+              className="ml-3 mt-[clamp(1rem,2.6vw,2.75rem)] hidden self-start font-mono text-[clamp(0.7rem,1.3vw,1.1rem)] font-medium tracking-normal sm:block"
+              {...reveal(1.1)}
+            >
+              (UI/UX)
+            </motion.sup>
+          </motion.span>
+        </motion.span>
+      </h1>
+
+      <motion.div style={{ opacity: fade }} className="grid items-end gap-8 md:grid-cols-12">
+        <motion.p className="max-w-md text-lg leading-snug text-fg/75 md:col-span-5 md:text-xl" {...reveal(1.05)}>
+          Hi, I&apos;m <span className="font-semibold text-fg">Alyaa</span> — I build responsive, accessible
+          websites for government entities and brands across the UAE, at{' '}
+          <span className="font-serif text-[1.15em] italic text-fg">Datacell Solutions</span>.
+        </motion.p>
+
+        <motion.div
+          className="hidden items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-fg/60 md:col-span-4 md:flex md:justify-center"
+          {...reveal(1.2)}
+        >
+          <span className="relative h-10 w-px overflow-hidden bg-fg/15">
+            <motion.span
+              className="absolute left-0 top-0 h-1/2 w-px bg-fg"
+              animate={{ y: ['-100%', '200%'] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          </span>
+          Scroll to explore
+        </motion.div>
+
+        <motion.div className="flex md:col-span-3 md:justify-end" {...reveal(1.3)}>
+          <Magnetic strength={0.4}>
+            <a
+              href="#work"
+              className="group relative flex h-28 w-28 flex-col items-center justify-center gap-1 overflow-hidden rounded-full bg-accent text-on-accent md:h-36 md:w-36"
+            >
+              <span className="absolute inset-0 origin-bottom scale-y-0 rounded-full bg-ink transition-transform duration-500 ease-in-out-quart group-hover:scale-y-100" />
+              <span className="relative text-sm font-semibold transition-colors duration-500 group-hover:text-paper">
+                See my work
+              </span>
+              <ArrowDown
+                size={18}
+                className="relative transition-all duration-500 group-hover:translate-y-1 group-hover:text-paper"
+              />
+            </a>
+          </Magnetic>
+        </motion.div>
+      </motion.div>
     </section>
   );
 }

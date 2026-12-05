@@ -1,111 +1,70 @@
 import { motion } from 'framer-motion';
-import { useScrollAnimation } from '../hooks/useScrollAnimation';
-import { experience } from '../data/portfolio';
+import { experience, courses } from '../data/portfolio';
+import { EASE_OUT } from '../lib/motion';
+import SectionLabel from './ui/SectionLabel';
+import SplitChars from './ui/SplitChars';
 
-function TimelineItem({ item, index }) {
-  const { ref, isInView } = useScrollAnimation();
-
+function Row({ item, index }) {
   return (
-    <motion.div
-      ref={ref}
-      className="relative pl-10 pb-12 last:pb-0"
-      initial={{ opacity: 0, x: -20 }}
-      animate={isInView ? { opacity: 1, x: 0 } : {}}
-      transition={{ duration: 0.6, delay: index * 0.1, ease: [0.22, 1, 0.36, 1] }}
+    <motion.li
+      className="group relative overflow-hidden border-t border-fg/15 last:border-b"
+      initial={{ opacity: 0, y: 40 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-10% 0px' }}
+      transition={{ duration: 0.9, ease: EASE_OUT, delay: index * 0.1 }}
     >
-      {/* Vertical line */}
-      <div className="absolute left-0 top-2 bottom-0 w-px dark:bg-white/10 bg-black/10" />
+      {/* Ink fill sweeping up on hover */}
+      <span className="absolute inset-0 origin-bottom scale-y-0 bg-fg transition-transform duration-700 ease-in-out-quart group-hover:scale-y-100" />
 
-      {/* Dot */}
-      <motion.div
-        className="absolute left-[-5px] top-2 w-2.5 h-2.5 rounded-full border-2 border-amber-400 bg-transparent"
-        animate={isInView ? { scale: [0, 1.3, 1] } : {}}
-        transition={{ duration: 0.4, delay: index * 0.1 }}
-        style={{ boxShadow: isInView ? '0 0 12px rgba(245, 158, 11, 0.5)' : 'none' }}
-      />
-
-      {/* Content */}
-      <div className="min-w-7xl dark:bg-obsidian-800/40 bg-gray-50 rounded-2xl p-6 border dark:border-white/5 border-black/5 group hover:dark:border-white/10 hover:border-black/10 transition-colors">
-        <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-          <div>
-            <h3 className="font-display font-bold text-xl dark:text-white text-obsidian-900">{item.role}</h3>
-            <span className="font-mono text-sm text-amber-400">{item.company}</span>
-          </div>
-          <span className="font-mono text-xs dark:text-white/30 text-obsidian-400 dark:bg-white/5 bg-black/5 px-3 py-1.5 rounded-full">
-            {item.period}
-          </span>
+      <div className="relative grid gap-4 px-1 py-8 transition-colors duration-500 group-hover:text-bg md:grid-cols-12 md:items-baseline md:gap-8 md:px-4 md:py-12">
+        <span className="font-mono text-[11px] uppercase tracking-[0.18em] opacity-60 md:col-span-2">{item.period}</span>
+        <div className="md:col-span-6">
+          <h3 className="font-display text-3xl font-bold leading-[0.95] tracking-tight md:text-5xl">{item.role}</h3>
+          <p className="mt-2 font-serif text-xl italic opacity-80 md:text-2xl">{item.company}</p>
         </div>
-        <p className="font-body text-sm dark:text-white/50 text-obsidian-500 leading-relaxed">
-          {item.description}
-        </p>
+        <p className="text-sm leading-relaxed opacity-70 md:col-span-4 md:text-base">{item.description}</p>
       </div>
-    </motion.div>
+    </motion.li>
   );
 }
 
 export default function Experience() {
-  const { ref, isInView } = useScrollAnimation();
-
   return (
-    <section id="experience" className="py-32 relative overflow-hidden">
-      {/* Ambient */}
-      <div className="absolute inset-0 pointer-events-none">
-        <motion.div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full opacity-[0.04]"
-          style={{ background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)' }}
-          animate={{ scale: [1, 1.05, 1] }}
-          transition={{ duration: 8, repeat: Infinity }}
-        />
-      </div>
+    <section id="experience" className="px-4 py-24 md:px-8 md:py-36">
+      <SectionLabel index="03">Experience &amp; education</SectionLabel>
 
-      <div className="max-w-7xl mx-auto px-6">
-        {/* Header */}
-        <motion.div
-          ref={ref}
-          className="flex items-center gap-4 mb-6"
-          initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6 }}
-        >
-          <span className="font-mono text-xs text-amber-400 tracking-widest">04 /</span>
-          <h2 className="font-display font-bold text-4xl md:text-5xl dark:text-white text-obsidian-900">Experience</h2>
-          <div className="flex-1 h-px dark:bg-white/10 bg-black/10 ml-4" />
-        </motion.div>
+      <h2 className="mt-12 font-display text-[clamp(3.5rem,11vw,11rem)] font-extrabold uppercase leading-[0.85] tracking-[-0.02em] font-condensed md:mt-20">
+        <span className="sr-only">Path so far</span>
+        <span className="block">
+          <SplitChars text="Path" />{' '}
+          <SplitChars text="so far" className="font-serif font-normal normal-case italic" delay={0.15} />
+        </span>
+      </h2>
 
-        <motion.p
-          className="font-body dark:text-white/40 text-obsidian-400 text-base mb-16 max-w-xl"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.2 }}
-        >
-          Frontend Developer & UI/UX Designer with hands-on experience building responsive government platforms and user-centered interfaces.
-        </motion.p>
+      <ul className="mt-14 md:mt-20">
+        {experience.map((item, i) => (
+          <Row key={item.id} item={item} index={i} />
+        ))}
+      </ul>
 
-        <div className="max-w-6xl">
-          {experience.map((item, i) => (
-            <TimelineItem key={item.id} item={item} index={i} />
+      <div className="mt-24 grid gap-10 md:grid-cols-12">
+        <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-fg/60 md:col-span-3">Courses &amp; certificates</h3>
+        <ul className="grid gap-x-10 sm:grid-cols-2 md:col-span-9">
+          {courses.map((c, i) => (
+            <motion.li
+              key={c.title}
+              className="border-t border-fg/15 py-5"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8, ease: EASE_OUT, delay: i * 0.08 }}
+            >
+              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-fg/50">{c.period}</div>
+              <div className="mt-2 text-lg font-semibold leading-snug">{c.title}</div>
+              <div className="font-serif text-lg italic text-fg/70">{c.org}</div>
+            </motion.li>
           ))}
-        </div>
-
-        {/* Resume CTA */}
-        <motion.div
-          className="mt-16 ml-10"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.5 }}
-        >
-          <motion.a
-            href="https://drive.google.com/file/d/1LveFikKY4jlG2FgS-r8pGqYaxmgY0-om/view?usp=sharing"
-            className="inline-flex items-center gap-2 px-6 py-3 border dark:border-white/15 border-black/15 dark:text-white/70 text-obsidian-600 rounded-full text-sm font-medium hover:dark:border-amber-400/50 hover:border-amber-500/50 hover:text-amber-500 dark:hover:text-amber-400 transition-colors group"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            Download CV
-            <span className="group-hover:translate-y-0.5 transition-transform">↓</span>
-          </motion.a>
-        </motion.div>
+        </ul>
       </div>
     </section>
   );

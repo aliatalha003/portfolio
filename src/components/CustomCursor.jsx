@@ -1,119 +1,89 @@
 import { useEffect, useState } from 'react';
-import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { motion, useMotionValue, useSpring, AnimatePresence } from 'framer-motion';
 
+const SIZES = { default: 14, link: 56, view: 104 };
+
+/**
+ * Blend-mode dot that replaces the native cursor on fine pointers.
+ * Grows over links; over any `[data-cursor="Label"]` element it becomes a
+ * lime disc showing that label.
+ */
 export default function CustomCursor() {
+  const [enabled, setEnabled] = useState(false);
+  const [variant, setVariant] = useState('default');
+  const [label, setLabel] = useState('');
   const [visible, setVisible] = useState(false);
-  const [clicking, setClicking] = useState(false);
-  const [hovering, setHovering] = useState(false);
 
-  const mouseX = useMotionValue(-100);
-  const mouseY = useMotionValue(-100);
-
-  const springConfig = { damping: 25, stiffness: 300, mass: 0.5 };
-  const dotX = useSpring(mouseX, springConfig);
-  const dotY = useSpring(mouseY, springConfig);
-
-  const ringSpring = { damping: 20, stiffness: 150, mass: 0.8 };
-  const ringX = useSpring(mouseX, ringSpring);
-  const ringY = useSpring(mouseY, ringSpring);
+  const x = useMotionValue(-100);
+  const y = useMotionValue(-100);
+  const sx = useSpring(x, { stiffness: 550, damping: 40, mass: 0.4 });
+  const sy = useSpring(y, { stiffness: 550, damping: 40, mass: 0.4 });
 
   useEffect(() => {
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    setEnabled(true);
+    document.documentElement.classList.add('has-cursor');
+
     const move = (e) => {
-      mouseX.set(e.clientX);
-      mouseY.set(e.clientY);
+      x.set(e.clientX);
+      y.set(e.clientY);
       setVisible(true);
     };
-    const down = () => setClicking(true);
-    const up = () => setClicking(false);
-
-    const checkHover = (e) => {
-      const target = e.target;
-      const isInteractive = target.closest('a, button, input, textarea, [role="button"]');
-      setHovering(!!isInteractive);
+    const over = (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      const labelled = target?.closest('[data-cursor]');
+      if (labelled) {
+        setVariant('view');
+        setLabel(labelled.dataset.cursor);
+      } else if (target?.closest('a, button, input, textarea, label')) {
+        setVariant('link');
+      } else {
+        setVariant('default');
+      }
     };
+    const leave = () => setVisible(false);
 
     window.addEventListener('mousemove', move);
-    window.addEventListener('mousemove', checkHover);
-    window.addEventListener('mousedown', down);
-    window.addEventListener('mouseup', up);
-    document.documentElement.style.cursor = 'none';
-
+    window.addEventListener('mouseover', over);
+    document.addEventListener('mouseleave', leave);
     return () => {
       window.removeEventListener('mousemove', move);
-      window.removeEventListener('mousemove', checkHover);
-      window.removeEventListener('mousedown', down);
-      window.removeEventListener('mouseup', up);
-      document.documentElement.style.cursor = '';
+      window.removeEventListener('mouseover', over);
+      document.removeEventListener('mouseleave', leave);
+      document.documentElement.classList.remove('has-cursor');
     };
-  }, [mouseX, mouseY]);
+  }, [x, y]);
 
-  if (!visible) return null;
+  if (!enabled) return null;
+
+  const isView = variant === 'view';
 
   return (
-    <>
-      {/* Dot */}
+    <motion.div
+      aria-hidden
+      className={`pointer-events-none fixed left-0 top-0 z-[95] ${isView ? '' : 'mix-blend-difference'}`}
+      style={{ x: sx, y: sy, translateX: '-50%', translateY: '-50%', opacity: visible ? 1 : 0 }}
+    >
       <motion.div
-        className="fixed top-0 left-0 z-[9999] pointer-events-none"
-        style={{ x: dotX, y: dotY, translateX: '-50%', translateY: '-50%' }}
+        className={`flex items-center justify-center rounded-full ${isView ? 'bg-accent text-on-accent' : 'bg-white'}`}
+        animate={{ width: SIZES[variant], height: SIZES[variant] }}
+        transition={{ type: 'spring', stiffness: 320, damping: 24 }}
       >
-        <motion.div
-          className="rounded-full shadow-lg"
-          style={{
-            background: 'radial-gradient(circle, #F59E0B 0%, #D97706 100%)',
-            boxShadow: '0 0 20px rgba(245, 158, 11, 0.5)',
-          }}
-          animate={{
-            width: hovering ? 12 : clicking ? 8 : 6,
-            height: hovering ? 12 : clicking ? 8 : 6,
-            scale: clicking ? 0.8 : 1,
-          }}
-          transition={{ duration: 0.15, ease: 'easeOut' }}
-        />
+        <AnimatePresence>
+          {isView && (
+            <motion.span
+              key={label}
+              className="whitespace-nowrap font-mono text-[11px] font-medium uppercase tracking-wider"
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.6 }}
+              transition={{ duration: 0.2 }}
+            >
+              {label}
+            </motion.span>
+          )}
+        </AnimatePresence>
       </motion.div>
-
-      {/* Ring */}
-      <motion.div
-        className="fixed top-0 left-0 z-[9998] pointer-events-none"
-        style={{ x: ringX, y: ringY, translateX: '-50%', translateY: '-50%' }}
-      >
-        <motion.div
-          className="rounded-full border-2 shadow-xl"
-          style={{
-            borderColor: 'rgba(245, 158, 11, 0.3)',
-            boxShadow: hovering
-              ? '0 0 30px rgba(245, 158, 11, 0.4), inset 0 0 30px rgba(245, 158, 11, 0.1)'
-              : '0 0 20px rgba(245, 158, 11, 0.2)',
-          }}
-          animate={{
-            width: hovering ? 48 : clicking ? 32 : 40,
-            height: hovering ? 48 : clicking ? 32 : 40,
-            opacity: clicking ? 0.8 : 1,
-            rotate: hovering ? 180 : 0,
-          }}
-          transition={{
-            duration: 0.3,
-            ease: 'easeOut',
-            rotate: { duration: 0.5, ease: 'easeInOut' }
-          }}
-        />
-      </motion.div>
-
-      {/* Trail effect */}
-      <motion.div
-        className="fixed top-0 left-0 z-[9997] pointer-events-none"
-        style={{ x: ringX, y: ringY, translateX: '-50%', translateY: '-50%' }}
-      >
-        <motion.div
-          className="rounded-full border border-amber-400/20"
-          animate={{
-            width: hovering ? 80 : 60,
-            height: hovering ? 80 : 60,
-            opacity: hovering ? 0.3 : 0.1,
-            scale: hovering ? 1.2 : 1,
-          }}
-          transition={{ duration: 0.4, ease: 'easeOut' }}
-        />
-      </motion.div>
-    </>
+    </motion.div>
   );
 }
